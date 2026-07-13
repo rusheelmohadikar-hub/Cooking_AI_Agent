@@ -1,10 +1,5 @@
 import Groq from "groq-sdk";
 
-const groq = new Groq({
-  apiKey: import.meta.env.VITE_GROQ_API_KEY,
-  dangerouslyAllowBrowser: true,
-});
-
 export const parsePreferences = (userInput) => {
   const preferences = {
     dish_type: null,
@@ -40,6 +35,14 @@ export const parsePreferences = (userInput) => {
 };
 
 export const generateChefResponse = async (chatHistory, userQuery) => {
+  const apiKey = import.meta.env.VITE_GROQ_API_KEY || localStorage.getItem("groq_api_key");
+  if (!apiKey) {
+    throw new Error("API_KEY_MISSING");
+  }
+  const groq = new Groq({
+    apiKey: apiKey,
+    dangerouslyAllowBrowser: true,
+  });
   const preferences = parsePreferences(userQuery);
   const promptParts = [userQuery];
 

@@ -7,6 +7,8 @@ function App() {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState([]);
+  const [apiKey, setApiKey] = useState(localStorage.getItem('groq_api_key') || '');
+  const [showKeyInput, setShowKeyInput] = useState(false);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
@@ -33,9 +35,18 @@ function App() {
       const data = await generateChefResponse(history, userQuery);
       setHistory((prev) => [...prev, { role: 'assistant', content: data }]);
     } catch (err) {
+      const isMissingKey = err.message === 'API_KEY_MISSING';
       setHistory((prev) => [
         ...prev,
-        { role: 'assistant', content: { responseType: 'error', textResponse: err.message || 'Failed to generate response. Please try again.' } }
+        { 
+          role: 'assistant', 
+          content: { 
+            responseType: 'error', 
+            textResponse: isMissingKey 
+              ? 'Groq API Key is missing! Please configure it in the settings at the top right of the page.' 
+              : err.message || 'Failed to generate response. Please try again.' 
+          } 
+        }
       ]);
     } finally {
       setLoading(false);
@@ -45,8 +56,42 @@ function App() {
   return (
     <div className="app-container">
       <header className="header">
-        <h1>AI Sous-Chef <Sparkles size={28} style={{ display: 'inline', color: 'var(--primary)' }} /></h1>
-        <p>Your premium intelligent culinary assistant.</p>
+        <div className="header-main">
+          <h1>AI Sous-Chef <Sparkles size={28} style={{ display: 'inline', color: 'var(--primary)' }} /></h1>
+          <p>Your premium intelligent culinary assistant.</p>
+        </div>
+        
+        {!import.meta.env.VITE_GROQ_API_KEY && (
+          <div className="api-key-container">
+            <button 
+              type="button"
+              className="key-settings-btn" 
+              onClick={() => setShowKeyInput(!showKeyInput)}
+              title="Configure API Key"
+            >
+              <Lightbulb size={18} style={{ marginRight: '5px' }} />
+              {apiKey ? 'API Key Configured' : 'Configure API Key'}
+            </button>
+            
+            {showKeyInput && (
+              <div className="api-key-dropdown animate-fade-in">
+                <input
+                  type="password"
+                  placeholder="Enter Groq API Key (gsk_...)"
+                  value={apiKey}
+                  onChange={(e) => {
+                    setApiKey(e.target.value);
+                    localStorage.setItem('groq_api_key', e.target.value);
+                  }}
+                  className="api-key-input"
+                />
+                <p className="api-key-help">
+                  Get your free key from the <a href="https://console.groq.com/" target="_blank" rel="noopener noreferrer">Groq Console</a>.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
       <div className="messages-container">
